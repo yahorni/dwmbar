@@ -34,7 +34,7 @@ case "$BLOCK_BUTTON" in
         ;;
 esac >/dev/null 2>&1
 
-if tailscale status >/dev/null 2>&1 ; then
+if systemctl is-active tailscaled >/dev/null 2>&1 && tailscale status >/dev/null 2>&1 ; then
     echo "👾 $(tailscale ip -4)"
 else
     echo "👾 ⏹"
