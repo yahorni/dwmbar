@@ -310,7 +310,7 @@ void run_block_command(int block_index, int button) {
     }
 
     log_debug("executing command: '%s'", current_command);
-    if (!(command_file = popen(current_command, "r"))) {
+    if (!(command_file = popen(current_command, "re"))) {
         log_error("failed to execute: '%s'", current_command);
         pthread_mutex_unlock(&run_command_lock);
         return;
@@ -384,12 +384,12 @@ void *periodic_updater(void *vargp) {
 }
 
 bool start_updater(void) {
-    if (pipe(updater_pipe) < 0) {
-        log_error(UPDATER_LOG "pipe() failed:");
+    if (pipe2(updater_pipe, O_CLOEXEC) < 0) {
+        log_error(UPDATER_LOG "pipe2() failed:");
         return false;
     }
 
-    log_debug(UPDATER_LOG "pipe() created: [%d,%d]", updater_pipe[0], updater_pipe[1]);
+    log_debug(UPDATER_LOG "pipe2() created: [%d,%d]", updater_pipe[0], updater_pipe[1]);
 
     if (pthread_create(&updater_thread_id, NULL, &periodic_updater, NULL)) {
         log_error(UPDATER_LOG "pthread_create() failed");
@@ -593,12 +593,12 @@ void stop_service(ServiceContext *ctx) {
 bool start_services(void) {
     int started = 0;
     for (size_t i = 0; i < SERVICES_AMOUNT; i++) {
-        if (pipe(services_pipes[i]) < 0) {
-            log_error(SERVICE_LOG "pipe() failed:", services[i].command);
+        if (pipe2(services_pipes[i], O_CLOEXEC) < 0) {
+            log_error(SERVICE_LOG "pipe2() failed:", services[i].command);
             break;
         }
 
-        log_debug(SERVICE_LOG "pipe() created: [%d,%d]",  //
+        log_debug(SERVICE_LOG "pipe2() created: [%d,%d]",  //
                   services[i].command, services_pipes[i][0], services_pipes[i][1]);
         services_args[i].service = &services[i];
         services_args[i].pipe_fd = services_pipes[i][0];
@@ -715,7 +715,7 @@ int open_fifo(void) {
     int fifo_fd = -1;
 
     /* open fifo in non-block mode to check type */
-    if ((fifo_fd = open(fifo_path, O_RDWR | O_NONBLOCK)) < 0) {
+    if ((fifo_fd = open(fifo_path, O_RDWR | O_NONBLOCK | O_CLOEXEC)) < 0) {
         log_error("open() FIFO failed:");
         return -1;
     }

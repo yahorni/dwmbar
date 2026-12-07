@@ -1,6 +1,8 @@
 /* See LICENSE file for copyright and license details. */
 
+#define _GNU_SOURCE
 #include <ctype.h>
+#include <fcntl.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -87,7 +89,7 @@ void process_open(const char *restrict program, int *restrict pipe_out, pid_t *r
     int pipe_fds[2];
     pid_t pid;
 
-    if (pipe(pipe_fds) < 0) {
+    if (pipe2(pipe_fds, O_CLOEXEC) < 0) {
         *pid_out = -1;
         return;
     }
@@ -100,7 +102,10 @@ void process_open(const char *restrict program, int *restrict pipe_out, pid_t *r
         return;
     case 0: /* child */
         (void)close(pipe_fds[0]);
-        (void)dup2(pipe_fds[1], STDOUT_FILENO);
+        if (pipe_fds[1] != STDOUT_FILENO) {
+            (void)dup2(pipe_fds[1], STDOUT_FILENO);
+        }
+        fcntl(STDOUT_FILENO, F_SETFD, 0);
         setpgid(0, 0);
         argp[2] = (char *)program;
         execve("/bin/sh", argp, environ);
