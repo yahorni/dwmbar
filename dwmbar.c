@@ -148,7 +148,7 @@ static void stop_service(ServiceContext *ctx);
 static bool start_services(void);
 static void cleanup_service(int index);
 
-#endif  // USE_SERVICES
+#endif /* USE_SERVICES */
 
 /* signals */
 static void signal_handler(int signum);
@@ -249,7 +249,7 @@ bool expand_blocks_path(void) {
 
     /* expand environment variables */
     switch (wordexp(prefix, &exp_result, 0)) {
-    case 0:  // Success
+    case 0: /* Success */
         break;
     case WRDE_NOSPACE:
         wordfree(&exp_result);
@@ -363,7 +363,7 @@ void *periodic_updater(void *vargp) {
         fd_set read_fds;
         FD_ZERO(&read_fds);
         FD_SET(updater_pipe[0], &read_fds);
-        struct timeval timeout = {1, 0};  // 1s
+        struct timeval timeout = {1, 0}; /* 1s */
 
         int retval = select(updater_pipe[0] + 1, &read_fds, NULL, NULL, &timeout);
         if (retval < 0) {
@@ -500,10 +500,11 @@ bool is_service_message_filtered(const char *message, const char *filter, int fi
     return true;
 }
 
-// Return:
-// 1  - successful read
-// 0  - service failed
-// -1 - message filtered
+/* Return:
+ *  1 - successful read
+ *  0 - service failed
+ * -1 - message filtered
+ */
 int read_from_service(ServiceContext *ctx) {
     /* no need to check max(process_fd, pipe_fd) as pipe_fd created earlier */
     int nfds = ctx->process_fd + 1;
@@ -513,7 +514,7 @@ int read_from_service(ServiceContext *ctx) {
     FD_SET(ctx->process_fd, &read_fds);
     FD_SET(ctx->pipe_fd, &read_fds);
 
-    // TODO: handle signals for the child processes
+    /* TODO: handle signals for the child processes */
     if (select(nfds, &read_fds, NULL, NULL, NULL) < 0) {
         if (errno == EINTR)
             log_debug(SERVICE_LOG "select() caught signal:", ctx->command);
@@ -598,7 +599,7 @@ bool start_services(void) {
             break;
         }
 
-        log_debug(SERVICE_LOG "pipe2() created: [%d,%d]",  //
+        log_debug(SERVICE_LOG "pipe2() created: [%d,%d]", /**/
                   services[i].command, services_pipes[i][0], services_pipes[i][1]);
         services_args[i].service = &services[i];
         services_args[i].pipe_fd = services_pipes[i][0];
@@ -644,7 +645,7 @@ void cleanup_service(int index) {
     log_debug(SERVICE_LOG "clean up finished", command);
 }
 
-#endif  // USE_SERVICES
+#endif /* USE_SERVICES */
 
 /* signals */
 
@@ -833,8 +834,8 @@ void handle_commands_from_fifo(char *fifo_buffer, char *block_name_buffer) {
             /* used for direct clicks on bar */
             char *endptr;
             block_index = strtol(block_name_buffer, &endptr, 10);
-            if (endptr == block_name_buffer ||  // No digits parsed
-                *endptr != '\0' ||              // Extra characters after number
+            if (endptr == block_name_buffer || /* No digits parsed */
+                *endptr != '\0' ||             /* Extra characters after number */
                 block_index < 1 || block_index > (int)BLOCKS_AMOUNT) {
                 log_error("invalid block index: %d", block_index);
                 return;
@@ -876,7 +877,7 @@ bool setup(void) {
     if (!start_updater()) return false;
 #ifdef USE_SERVICES
     if (!start_services()) return false;
-#endif  // USE_SERVICES
+#endif /* USE_SERVICES */
 
     /* setup signals after starting threads to not mess with their sigmask*/
     if (!setup_signals()) return false;
@@ -893,7 +894,7 @@ void cleanup(void) {
 #ifdef USE_SERVICES
     for (size_t i = 0; i < SERVICES_AMOUNT; i++)
         cleanup_service(i);
-#endif  // USE_SERVICES
+#endif /* USE_SERVICES */
 
     cleanup_updater();
 

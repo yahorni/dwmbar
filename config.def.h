@@ -19,7 +19,8 @@ static const int with_spaces = 1;
 static const char empty_block[] = "...";
 
 /* setup your blocks here */
-// TODO: implement using commands directly (without script), e.g. `xkb-switch` or `date '+%R %d/%m/%Y %a'`
+/* TODO: implement using commands directly (without script),
+   e.g. `xkb-switch` or `date '+%R %d/%m/%Y %a'` */
 static const Block blocks[] = {
     /* name */      /* command */       /* interval */
     { "player",     "player.sh",        5   },
@@ -38,10 +39,10 @@ static const Block blocks[] = {
 static const Service services[] = {
     /* block */     /* command */           /* filter */    /* oneshot */
     { "keyboard",   "xkb-switch -w",        NULL,           1 },
-    // { "keyboard",   "xkb-switch -W",        NULL,           0 },
+ /* { "keyboard",   "xkb-switch -W",        NULL,           0 }, */
     { "volume",     "acpi_listen",          "button/",      0 },
-    // { "volume",     "pactl subscribe",      " on client #", 0 },
+ /* { "volume",     "pactl subscribe",      " on client #", 0 }, */
     { "player",     "playerctl -F status",  NULL,           0 },
     { "player",     "playerctl -F metadata -f '{{ xesam:title }}'", NULL, 0},
-    // { "player",     "mpc idle",             "player",       1 },
+ /* { "player",     "mpc idle",             "player",       1 }, */
 };
