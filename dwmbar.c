@@ -472,9 +472,11 @@ void run_continuous_service(ServiceContext *ctx) {
             run_block_command(ctx->block_index, 0);
             update_status_buffer();
         } else if (read_code == EREADFAILED) {
+            /* TODO: respawn on EOF (only when is_running) */
             stop_service(ctx);
             return;
         }
+        /* EREADFILTERED falls through, no refresh */
     }
 }
 
@@ -501,13 +503,12 @@ bool is_service_message_filtered(const char *message, const char *filter, int fi
 }
 
 /* Return:
- *  1 - successful read
- *  0 - service failed
- * -1 - message filtered
+ * 0 - successful read
+ * EREADFAILED - service failed, stopped or got EOF
+ * EREADFILTERED - message filtered
  */
 int read_from_service(ServiceContext *ctx) {
-    /* no need to check max(process_fd, pipe_fd) as pipe_fd created earlier */
-    int nfds = ctx->process_fd + 1;
+    int nfds = (ctx->process_fd > ctx->pipe_fd ? ctx->process_fd : ctx->pipe_fd) + 1;
     fd_set read_fds;
 
     FD_ZERO(&read_fds);
@@ -515,15 +516,18 @@ int read_from_service(ServiceContext *ctx) {
     FD_SET(ctx->pipe_fd, &read_fds);
 
     /* TODO: handle signals for the child processes */
+    log_debug(SERVICE_LOG "wait for pipe read: select()", ctx->command);
     if (select(nfds, &read_fds, NULL, NULL, NULL) < 0) {
+        /* EINTR is rare: signals land on the main thread's pselect() */
+        /* all handled signals set is_running = 0, so a signal means shutdown */
         if (errno == EINTR)
-            log_debug(SERVICE_LOG "select() caught signal:", ctx->command);
+            log_debug(SERVICE_LOG "select() caught signal", ctx->command);
         else
             log_error(SERVICE_LOG "select() failed:", ctx->command);
         return EREADFAILED;
     }
 
-    log_debug(SERVICE_LOG "processing select", ctx->command);
+    log_debug(SERVICE_LOG "processing select() result", ctx->command);
     if (FD_ISSET(ctx->process_fd, &read_fds)) {
         log_debug(SERVICE_LOG "ready to read", ctx->command);
 
@@ -532,31 +536,28 @@ int read_from_service(ServiceContext *ctx) {
         if (nread < 0) {
             log_error(SERVICE_LOG "read() failed:", ctx->command);
             return EREADFAILED;
+        } else if (nread == 0) {
+            log_debug(SERVICE_LOG "read() received EOF", ctx->command);
+            return EREADFAILED;
         }
 
-        if (nread > 0) {
-            ctx->read_buffer[nread] = '\0';
-            log_debug(SERVICE_LOG "message: %s", ctx->command, ctx->read_buffer);
+        ctx->read_buffer[nread] = '\0';
+        log_debug(SERVICE_LOG "message: %s", ctx->command, ctx->read_buffer);
 
-            if (ctx->filter && is_service_message_filtered(ctx->read_buffer, ctx->filter, ctx->filter_len)) {
-                log_debug(SERVICE_LOG "message filtered", ctx->command);
-                return EREADFILTERED;
-            } else {
-                return 0;
-            }
-        } else {
-            log_debug(SERVICE_LOG "read() received EOF", ctx->command);
+        if (ctx->filter && is_service_message_filtered(ctx->read_buffer, ctx->filter, ctx->filter_len)) {
+            log_debug(SERVICE_LOG "read() message filtered", ctx->command);
+            return EREADFILTERED;
         }
         return 0;
 
     } else if (FD_ISSET(ctx->pipe_fd, &read_fds)) {
-        log_debug(SERVICE_LOG "received message to stop", ctx->command);
-        return false;
+        log_debug(SERVICE_LOG "read() received stop", ctx->command);
+        return EREADFAILED;
     }
 
     assert(false && "unreachable read condition");
     log_error(SERVICE_LOG "unreachable read condition", ctx->command);
-    return false;
+    return EREADFAILED;
 }
 
 void stop_service(ServiceContext *ctx) {
@@ -652,7 +653,7 @@ void cleanup_service(int index) {
 void signal_handler(int signum) {
     /* FIXME: get rid of fprintf */
     /* https://stackoverflow.com/questions/16891019/how-to-avoid-using-printf-in-a-signal-handler */
-    log_info("signal %d: '%s', stopping...", signum, strsignal(signum));
+    log_info("caught signal %d (%s), stopping...", signum, strsignal(signum));
     is_running = 0;
 }
 
@@ -758,9 +759,11 @@ int read_from_fifo(int fifo_fd, char *fifo_buffer, sigset_t *sigset) {
     FD_ZERO(&read_fds);
     FD_SET(fifo_fd, &read_fds);
 
+    log_debug("wait for FIFO read: pselect()");
     if (pselect(fifo_fd + 1, &read_fds, NULL, NULL, NULL, sigset) < 0) {
+        /* all handled signals set is_running = 0, so a signal means shutdown */
         if (errno == EINTR)
-            log_debug("pselect() caught signal:");
+            log_debug("pselect() caught signal");
         else
             log_error("pselect() failed:");
         return -1;
