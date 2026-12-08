@@ -172,7 +172,7 @@ static void cleanup(void);
 
 /* logging */
 static void log_log(const char *level, FILE *f, const char *fmt, ...);
-#ifndef NDEBUG
+#ifdef NDEBUG
 #define log_debug(...) ((void)0)
 #else
 #define log_debug(...) log_log("DEBUG", stdout, __VA_ARGS__)
