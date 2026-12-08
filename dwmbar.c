@@ -232,6 +232,7 @@ void set_x11_status(char *status) {
     if (!(dpy = XOpenDisplay(NULL))) {
         log_error("cannot open display");
         is_running = 0;
+        return;
     }
     screen = DefaultScreen(dpy);
     root_window = RootWindow(dpy, screen);
