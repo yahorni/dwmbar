@@ -37,12 +37,11 @@ static const Block blocks[] = {
 /* define USE_SERVICES to compile with services */
 #define USE_SERVICES
 static const Service services[] = {
-    /* block */     /* command */           /* filter */    /* oneshot */
-    { "keyboard",   "xkb-switch -w",        NULL,           1 },
- /* { "keyboard",   "xkb-switch -W",        NULL,           0 }, */
-    { "volume",     "acpi_listen",          "button/",      0 },
- /* { "volume",     "pactl subscribe",      " on client #", 0 }, */
-    { "player",     "playerctl -F status",  NULL,           0 },
-    { "player",     "playerctl -F metadata -f '{{ xesam:title }}'", NULL, 0},
- /* { "player",     "mpc idle",             "player",       1 }, */
+    /* block */     /* command */           /* filter */
+    { "keyboard",   "xkb-switch -W",        NULL,          },
+ /* { "volume",     "acpi_listen",          "button/"      }, */
+    { "volume",     "pactl subscribe",      " on client #" },
+    { "player",     "playerctl -F status",  NULL           },
+    { "player",     "playerctl -F metadata -f '{{ xesam:title }}'", NULL },
+ /* { "player",     "mpc idle",             "player"       }, */
 };

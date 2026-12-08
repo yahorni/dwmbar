@@ -35,7 +35,6 @@ typedef struct {
     char *block_name;
     char *command;
     char *filter;
-    bool oneshot;
 } Service;
 
 /* configuration */
@@ -140,8 +139,6 @@ static ServiceThreadArgs services_args[SERVICES_AMOUNT];
 
 /* function declarations */
 static void *run_service(void *vargp);
-static void run_oneshot_service(ServiceContext *ctx);
-static void run_continuous_service(ServiceContext *ctx);
 static int read_from_service(ServiceContext *ctx);
 static bool is_service_message_filtered(const char *message, const char *filter, int filter_len);
 static void stop_service(ServiceContext *ctx);
@@ -431,54 +428,29 @@ void *run_service(void *vargp) {
         log_info(SERVICE_LOG "set filter to '%s'", ctx.command, ctx.filter);
     }
 
-    if (args->service->oneshot)
-        run_oneshot_service(&ctx);
-    else
-        run_continuous_service(&ctx);
-
-    return NULL;
-}
-
-void run_oneshot_service(ServiceContext *ctx) {
-    while (is_running) {
-        process_open(ctx->command, &ctx->process_fd, &ctx->pid);
-        if (ctx->pid == -1) {
-            log_error(SERVICE_LOG "failed to run:", ctx->command);
-            return;
-        }
-
-        log_debug(SERVICE_LOG "pid: %d", ctx->command, ctx->pid);
-
-        if (!read_from_service(ctx)) {
-            run_block_command(ctx->block_index, 0);
-            update_status_buffer();
-        }
-
-        stop_service(ctx);
-    }
-}
-
-void run_continuous_service(ServiceContext *ctx) {
-    process_open(ctx->command, &ctx->process_fd, &ctx->pid);
-    if (ctx->pid == -1) {
-        log_error(SERVICE_LOG "failed to run:", ctx->command);
-        return;
+    process_open(ctx.command, &(ctx.process_fd), &(ctx.pid));
+    if (ctx.pid == -1) {
+        log_error(SERVICE_LOG "failed to run:", ctx.command);
+        return NULL;
     }
 
-    log_debug(SERVICE_LOG "pid: %d", ctx->command, ctx->pid);
+    log_debug(SERVICE_LOG "pid: %d", ctx.command, ctx.pid);
 
     while (is_running) {
-        int read_code = read_from_service(ctx);
+        int read_code = read_from_service(&ctx);
         if (!read_code) {
-            run_block_command(ctx->block_index, 0);
+            run_block_command(ctx.block_index, 0);
             update_status_buffer();
         } else if (read_code == EREADFAILED) {
             /* TODO: respawn on EOF (only when is_running) */
-            stop_service(ctx);
-            return;
+            break;
         }
         /* EREADFILTERED falls through, no refresh */
     }
+
+    stop_service(&ctx);
+
+    return NULL;
 }
 
 bool is_service_message_filtered(const char *message, const char *filter, int filter_len) {
