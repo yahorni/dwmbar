@@ -538,15 +538,19 @@ void stop_service(ServiceContext *ctx) {
     log_debug(SERVICE_LOG "closing output pipe", ctx->command);
     if (close(ctx->process_fd) < 0) log_warn(SERVICE_LOG "close() failed for output pipe:", ctx->command);
 
+    /* check if process already dead */
+    if (waitpid(ctx->pid, NULL, WNOHANG) != 0) {
+        log_debug(SERVICE_LOG "process already dead", ctx->command);
+        return;
+    }
+
     /* finish process */
     log_debug(SERVICE_LOG "sending signal to terminate", ctx->command);
     if (kill(ctx->pid, SIGTERM) < 0) log_error(SERVICE_LOG "kill() with SIGTERM failed:", ctx->command);
 
-    /* wait for process */
-    log_debug(SERVICE_LOG "waiting for process to terminate", ctx->command);
-
     /* wait up to 1 seconds for graceful termination */
-    struct timespec delay = {0, 100000};
+    log_debug(SERVICE_LOG "waiting for process to terminate", ctx->command);
+    struct timespec delay = {0, 100000000}; /* 100ms */
     for (int i = 0; i < 10; i++) {
         if (waitpid(ctx->pid, NULL, WNOHANG) > 0) {
             log_debug(SERVICE_LOG "service stopped", ctx->command);
@@ -555,11 +559,12 @@ void stop_service(ServiceContext *ctx) {
         nanosleep(&delay, NULL);
     }
 
-    /* force kill if still running */
+    /* force kill if process still running */
     if (waitpid(ctx->pid, NULL, WNOHANG) == 0) {
-        if (kill(ctx->pid, SIGKILL) < 0 && errno != ESRCH)
+        if (kill(ctx->pid, SIGKILL) == 0 || errno == ESRCH)
+            waitpid(ctx->pid, NULL, 0);
+        else
             log_warn(SERVICE_LOG "kill() with SIGKILL failed:", ctx->command);
-        waitpid(ctx->pid, NULL, 0);
     }
 
     log_debug(SERVICE_LOG "service stopped", ctx->command);
