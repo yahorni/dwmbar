@@ -2,7 +2,7 @@
 
 #include <stdlib.h>
 
-int is_number(const char *str, unsigned long buf_max_len);
+int is_number(const char *str, size_t buf_max_len);
 void get_current_time(char *const buffer, int size);
 
 /* buffer manipulation helpers */

@@ -9,8 +9,8 @@
 
 #include "util.h"
 
-int is_number(const char *str, unsigned long buf_max_len) {
-    unsigned long len = strnlen(str, buf_max_len);
+int is_number(const char *str, size_t buf_max_len) {
+    size_t len = strnlen(str, buf_max_len);
 
     for (size_t i = 0; i < len; ++i)
         if (!isdigit(str[i])) return 0;

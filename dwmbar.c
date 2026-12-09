@@ -28,7 +28,7 @@
 typedef struct {
     char *name;
     char *command;
-    unsigned int interval;
+    size_t interval;
 } Block;
 
 typedef struct {
@@ -347,7 +347,7 @@ void *periodic_updater(void *vargp) {
     (void)vargp;
 
     const Block *current_block;
-    unsigned long time = 0;
+    size_t time = 0;
 
     while (is_running) {
         for (size_t i = 0; i < BLOCKS_AMOUNT; i++) {
