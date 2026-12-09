@@ -4,6 +4,7 @@
 
 int is_number(const char *str, size_t buf_max_len);
 void get_current_time(char *const buffer, int size);
+size_t truncate_valid_utf8(char *str, size_t buf_max_len);
 
 /* buffer manipulation helpers */
 void reset_buffer(char *buf, size_t size);

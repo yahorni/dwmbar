@@ -33,6 +33,35 @@ void get_current_time(char *const buffer, int size) {
 #endif
 }
 
+size_t truncate_valid_utf8(char *str, size_t buf_max_len) {
+    size_t len = strnlen(str, buf_max_len);
+    size_t start = len - 1;
+
+    while (start > 0 && ((unsigned char)str[start] & 0xC0) == 0x80)
+        start--;
+
+    unsigned char lead = (unsigned char)str[start];
+    int expected;
+    if ((lead & 0xE0) == 0xC0)
+        expected = 1; /* 2-byte sequence */
+    else if ((lead & 0xF0) == 0xE0)
+        expected = 2; /* 3-byte sequence */
+    else if ((lead & 0xF8) == 0xF0)
+        expected = 3; /* 4-byte sequence */
+    else if (lead < 0x80)
+        expected = 0; /* ASCII */
+    else
+        expected = -1; /* invalid byte */
+
+    if (expected >= 0 && (int)(len - 1 - start) == expected) /* complete character */
+        return len;
+
+    /* drop incomplete or invalid tail */
+    str[start] = '\0';
+
+    return len;
+}
+
 /* buffer manipulation helpers */
 
 void reset_buffer(char *buf, size_t size) {

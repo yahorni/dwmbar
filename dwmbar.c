@@ -43,7 +43,7 @@ typedef struct {
 
 /* definitions */
 
-#define BAR_LEN 700
+#define BAR_LEN 511
 /* compile time check for block length */
 struct BlockLenCheck {
     char block_longer_than_bar[BLOCK_OUTPUT_LEN > BAR_LEN ? -1 : 1];
@@ -202,6 +202,8 @@ void update_status_buffer(void) {
         k = strlen(new_status);
     }
 
+    truncate_valid_utf8(new_status, BAR_LEN);
+
     /* if new status equals to old then do not update*/
     if (!strcmp(new_status, old_status)) {
         /* clear new status */
@@ -318,6 +320,7 @@ void run_block_command(int block_index, int button) {
     if (fgets(output, BLOCK_OUTPUT_LEN, command_file)) {
         int new_size = remove_from_buffer(output, '\n');
         output[new_size] = '\0';
+        truncate_valid_utf8(output, BLOCK_OUTPUT_LEN);
     } else {
         log_error("fgets() failed to read output of command '%s':", current_command);
     }

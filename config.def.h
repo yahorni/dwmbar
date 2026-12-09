@@ -3,8 +3,8 @@
 /* path to dwmbar fifo */
 static const char fifo_path[] = "/tmp/dwmbar.fifo";
 
-/* maximum length of a single block */
-#define BLOCK_OUTPUT_LEN 100
+/* maximum length of a single block in bytes */
+#define BLOCK_OUTPUT_LEN 200
 
 /* delimiter for blocks
  * set to NULL to don't show delimiter
