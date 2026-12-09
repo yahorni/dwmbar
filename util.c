@@ -66,9 +66,12 @@ size_t remove_from_buffer(char *buf, char to_remove) {
 
     while (*read) {
         /* skip all char for removal */
-        while (*read == to_remove) {
+        while (*read == to_remove)
             read++;
-        }
+
+        /* stop at end, don't step past */
+        if (*read == '\0') break;
+
         /* set next valid char instead of 'to_remove' */
         if (*write != *read) *write = *read;
 
@@ -76,6 +79,7 @@ size_t remove_from_buffer(char *buf, char to_remove) {
         write++;
         new_size++;
     }
+    *write = '\0';
     return new_size;
 }
 
