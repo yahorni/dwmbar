@@ -1,43 +1,37 @@
 #!/usr/bin/env dash
 set -e
 
-# Module showing CPU load as a changing bars.
-# Just like in polybar.
-# Each bar represents amount of load on one core since
-# last run.
-
-# Cache in tmpfs to improve speed and reduce SSD load
 cache=/tmp/cpubarscache
+[ -r "$cache" ] || : > "$cache"
 
-case "$BLOCK_BUTTON" in
+case "${BLOCK_BUTTON:-}" in
     2) setsid -f "$TERMINAL" -e htop ;;
-    3) notify-send "🖥 CPU load module" "Each bar represents
-one CPU core";;
+    3) notify-send "🖥 CPU load module" "Each bar represents one CPU core" ;;
     6) "$TERMINAL" -e "$EDITOR" "$0" ;;
 esac
 
-# id total idle
-stats=$(awk '/cpu[0-9]+/ {printf "%d %d %d\n", substr($1,4), ($2 + $3 + $4 + $5), $5 }' /proc/stat)
-[ ! -f $cache ] && echo "$stats" > "$cache"
-old=$(cat "$cache")
-printf "🖥 "
-echo "$stats" | while read -r row; do
-    id=${row%% *}
-    rest=${row#* }
-    total=${rest%% *}
-    idle=${rest##* }
+cores() {
+    while read -r cpu user nice system idle _; do
+        case "$cpu" in cpu[0-9]*) echo "${cpu#cpu} $((user + nice + system + idle)) $idle" ;; esac
+    done < /proc/stat
+}
 
-    # for some reason 3 (▄) and 8 (█) are wider in my fonts than others from the set,
-    # thus I use 6 blocks: https://www.unicode.org/charts/nameslist/n_2580.html
-    case "$(echo "$old" | awk '{if ($1 == id)
-        printf "%d\n", (1 - (idle - $3)  / (total - $2))*100 / (100/blocks) }' \
-        id="$id" total="$total" idle="$idle" blocks=6)" in
-        "0") printf "▁" ;;
-        "1") printf "▂" ;;
-        "2") printf "▃" ;;
-        "3") printf "▅" ;;
-        "4") printf "▆" ;;
-        "5") printf "▇" ;;
+printf '🖥 '
+cores | while read -r id total idle; do
+    set -- $(grep "^$id " "$cache" || true)
+    dt=$((total - ${2:-0}))
+    di=$((idle - ${3:-0}))
+    level=0
+    if [ "$dt" -gt 0 ]; then level=$(( (dt - di) * 6 / dt )); fi
+    # ▄ and █ don't align (8.5px vs 9px advance in Liberation Sans)
+    case "$level" in
+        0) printf '▁' ;;
+        1) printf '▂' ;;
+        2) printf '▃' ;;
+        3) printf '▅' ;;
+        4) printf '▆' ;;
+        *) printf '▇' ;;
     esac
-done; printf "\\n"
-echo "$stats" > "$cache"
+done
+printf '\n'
+cores > "$cache"

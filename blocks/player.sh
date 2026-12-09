@@ -4,7 +4,7 @@ set -euo pipefail
 ## constants
 # type: playerctl or mpc
 player_type="playerctl"
-line_limit=35
+line_limit=30
 
 ## variables
 declare player status artist title length file=""

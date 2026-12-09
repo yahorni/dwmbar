@@ -1,7 +1,7 @@
 #!/usr/bin/env dash
-set -e
 
 cmd="pamixer --get-mute --get-volume"
+exec 2>/dev/null # mute error messages
 
 case "$BLOCK_BUTTON" in
     1) status=$($cmd --toggle-mute) ;;
@@ -17,4 +17,5 @@ level=$(echo "$status" | cut -d' ' -f2)
 case "$status" in
     false*) echo "🔊 $level" ;;
     true*)  echo "🔇 $level" ;;
+    *)      echo "🔊 ❌" ;;
 esac

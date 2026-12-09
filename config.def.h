@@ -8,7 +8,7 @@ static const char fifo_path[] = "/tmp/dwmbar.fifo";
 
 /* delimiter for blocks
  * set to NULL to don't show delimiter
- * (WARN: don't set non-printable character) */
+ * (WARN: don't set to non-printable character) */
 static const char delimiter = '|';
 
 /* should there be spaces around delimiter [0/1]
@@ -24,12 +24,13 @@ static const char empty_block[] = "...";
 static const Block blocks[] = {
     /* name */      /* command */       /* interval */
     { "player",     "player.sh",        5   },
-    { "volume",     "pamixer.sh",       5   },
-    { "network",    "network.sh",       5   },
-    { "ram",        "ram.sh",           5   },
+    { "volume",     "pamixer-volume.sh",5   },
+    { "mic",        "pamixer-mic.sh",   5   },
     { "cpu",        "cpu-bars.sh",      1   },
-    { "temperature","temperature.sh",   10  },
-    { "keyboard",   "xkb-switch.sh",    10  },
+    { "ram",        "ram.sh",           5   },
+    { "network",    "network.sh",       5   },
+    { "temperature","temperature.sh",   5   },
+    { "keyboard",   "xkb-switch.sh",    3   },
     { "datetime",   "datetime.sh",      60  },
 };
 
@@ -38,10 +39,10 @@ static const Block blocks[] = {
 #define USE_SERVICES
 static const Service services[] = {
     /* block */     /* command */           /* filter */
-    { "keyboard",   "xkb-switch -W",        NULL,          },
- /* { "volume",     "acpi_listen",          "button/"      }, */
-    { "volume",     "pactl subscribe",      " on client #" },
-    { "player",     "playerctl -F status",  NULL           },
+    { "keyboard",   "xkb-switch -W",        NULL            },
+ /* { "volume",     "acpi_listen",          "button/"       }, */
+    { "volume",     "pactl subscribe",      " on client #"  },
+    { "player",     "playerctl -F status",  NULL            },
     { "player",     "playerctl -F metadata -f '{{ xesam:title }}'", NULL },
- /* { "player",     "mpc idle",             "player"       }, */
+ /* { "player",     "mpc idle",             "player"        }, */
 };
